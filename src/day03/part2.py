@@ -93,32 +93,43 @@ def assess_squares(grid: np.ndarray, square_count:int):
     
     square_hash = set()
 
-    print(f'N: {N}')
+    M_CW = np.array([[0, 1],[-1, 0]])
+    M_CCW =  np.array([[0, -1],[1, 0]])
+
+    def rotate_cw(x:np.ndarray):
+        return np.matmul(M_CW, x.reshape(-1, 1)).flatten()
+
+    def rotate_ccw(x:np.ndarray):
+        return np.matmul(M_CCW, x.reshape(-1, 1)).flatten()
+
+    #print(f'N: {N}')
 
     for idx in range(tree_hash_length):
         i_entry = np.array(tree_hash_list[idx])
-        print(f'idx: {idx}')
+        #print(f'idx: {idx}')
 
         for jdx in range(idx+1, tree_hash_length):
             #print(f" - {jdx}")
             j_entry = np.array(tree_hash_list[jdx])
+
+            v = j_entry - i_entry
+
+            # Check Clockwise
+            v_cw = rotate_cw(v)
+            x_cw = i_entry + v_cw
+            y_cw = j_entry + v_cw
+
+            if tuple(x_cw) in tree_hash and tuple(y_cw) in tree_hash:
+                square_hash.add(tuple(sorted([tuple(i_entry), tuple(j_entry), tuple(x_cw), tuple(y_cw)])))
             
-            for kdx in range(jdx+1, tree_hash_length):
-                k_entry = np.array(tree_hash_list[kdx])
+            '''
+            v_ccw = rotate_ccw(v)
+            x_ccw = i_entry + v_ccw
+            y_ccw = j_entry + v_ccw
 
-                vec1 = (k_entry - i_entry)
-                vec2 = (k_entry - j_entry)
-
-                if np.dot(vec1, vec1) != np.dot(vec2, vec2):
-                    continue
-
-                dot_product = np.dot(vec1, vec2)
-
-                if dot_product == 0:
-                    h_entry = k_entry - vec1 - vec2
-                    if tuple(h_entry) in tree_hash:
-                        square_hash.add(tuple(sorted([tuple(i_entry), tuple(j_entry), tuple(k_entry), tuple(h_entry)])))
-
+            if tuple(x_ccw) in tree_hash and tuple(y_ccw) in tree_hash:
+                square_hash.add(tuple(sorted([tuple(i_entry), tuple(j_entry), tuple(x_ccw), tuple(y_ccw)])))
+            '''
 
     square_count_check = len(square_hash)
 
