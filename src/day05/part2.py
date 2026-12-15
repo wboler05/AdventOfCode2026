@@ -26,6 +26,7 @@ def read_input(args:dict):
 
     if not os.path.exists(input_filename):
         print(f'Error, file does not exist: {input_filename}')
+        exit(1)
 
     if not os.path.isfile(input_filename):
         print(f'Error, provided filepath is not a file: {input_filename}')
@@ -41,53 +42,38 @@ def read_input(args:dict):
 
     return data
 
+def process(input_data: list):
+    instructions = parse_instructions_from_data(input_data[0])
+    number_set = process_instructions(instructions)
+    return sum(number_set)
 
 def parse_instructions_from_data(data:str):
     return re.findall(r"\[(?P<inst>[\d\w\*\-\>\+\/]+)\]\s*", data)
 
-def process(input_data: list):
-    instructions = parse_instructions_from_data(input_data[0])
+def process_instructions(instruction_list: list):
+    memo = dict()
+    frontier = deque()
     
-    #number_set = r_process(instructions, [], 3)
-    number_set = r_process(instructions, [], len(instructions))
+    for instruction in instruction_list:
+        frontier.appendleft((instruction, "0"))
 
-    #print(number_set)
-    return sum(number_set)
+    while len(frontier) > 0:
+        memo_key = frontier.pop()
+        if memo_key in memo:
+            continue
+        instruction, buffer = memo_key
+        new_buffer = process_instruction(instruction, buffer)
+        if len(new_buffer) > 4:
+            new_buffer = buffer
+        buffer_n = int(new_buffer)
+        memo[memo_key] = buffer_n
 
-def r_process(instruction_list: list, program: list, depth_dec: int):
+        #print(f'Buffer: {buffer}, Instruction: {instruction}, Output: {new_buffer}')
 
-    number_set = set()
-
-    if depth_dec == 0:
-        r = execute_program(program)
-        number_set.add(r)
-
-    else:
-        for idx in range(len(instruction_list) + 1):
-            if idx >= len(instruction_list):
-                r = r_process(instruction_list, program, depth_dec - 1)
-                number_set |= r
-            else:
-                instruction = instruction_list[idx]
-                r = r_process(instruction_list, program + [instruction], depth_dec - 1)
-                number_set |= r
+        for instruction in instruction_list:
+            frontier.appendleft((instruction, new_buffer))
     
-    #print(number_set)
-
-    return number_set
-
-
-
-
-
-def execute_program(program:list):
-    buffer = '0'
-
-    for instruction in program:
-        b = process_instruction(instruction, buffer)
-        if len(b) <= 4:
-            buffer = b
-    return int(buffer)
+    return set(memo.values())
 
 def process_instruction(instruction: str, buffer: str):
     
